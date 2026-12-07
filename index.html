@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlzzXD — Personal Showcase</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lenis Smooth Scroll -->
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+    <!-- GSAP Animation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- Canvas Confetti buat Ulang Tahun -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #030305;
+            color: #ffffff;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        /* Parallax Background */
+        .parallax-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: -2;
+            filter: brightness(0.2) contrast(1.2);
+            transform: scale(1.1);
+        }
+
+        .bg-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(3, 3, 5, 0.88);
+            z-index: -1;
+        }
+
+        /* Liquid Glass Card Style */
+        .liquid-glass {
+            background: rgba(16, 16, 24, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .liquid-glass:hover {
+            transform: translateY(-4px);
+            background: rgba(22, 22, 32, 0.95);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7), 0 0 20px rgba(139, 92, 246, 0.25);
+        }
+
+        /* Dynamic Island */
+        .dynamic-island {
+            background: rgba(10, 10, 15, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* Draggable Floating Music Player */
+        #floatingPlayer {
+            position: fixed;
+            bottom: 30px;
+            right: 20px;
+            z-index: 100;
+            touch-action: none;
+            cursor: grab;
+        }
+        #floatingPlayer:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="selection:bg-purple-500 selection:text-white">
+
+    <!-- Parallax Background Image -->
+    <img src="https://files.catbox.moe/75879k.bin" class="parallax-bg" id="parallaxImg" alt="Background">
+    <div class="bg-overlay"></div>
+
+    <!-- Birthday Alert Banner -->
+    <div id="bdayBanner" class="hidden fixed top-0 left-0 w-full bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 text-white text-center py-3 px-4 font-semibold z-50 shadow-2xl animate-pulse">
+        🎉 Selamat Ulang Tahun Alzz! Semoga panjang umur, sehat selalu, dan makin jago ngodingnya! 🎂✨
+    </div>
+
+    <!-- Dynamic Island Header -->
+    <header class="fixed top-4 left-0 right-0 z-40 flex justify-center px-4 pointer-events-none">
+        <div id="dynamicIsland" class="dynamic-island px-5 py-2 rounded-full flex items-center space-x-3 pointer-events-auto">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+            <span class="text-xs font-medium tracking-wide text-gray-200" id="islandText">AlzzXD Coding Mode: Active</span>
+        </div>
+    </header>
+
+    <!-- Floating Draggable Music Player Widget -->
+    <div id="floatingPlayer" class="liquid-glass px-4 py-2.5 rounded-full flex items-center space-x-3 shadow-2xl border border-purple-500/30">
+        <div class="w-8 h-8 rounded-full bg-purple-600/30 border border-purple-500/50 flex items-center justify-center animate-spin" id="musicIcon" style="animation-duration: 3s; animation-play-state: paused;">
+            🎵
+        </div>
+        <div class="flex flex-col">
+            <span class="text-[10px] font-bold text-purple-300 uppercase tracking-wider">TikTok BGM</span>
+            <span class="text-xs font-semibold text-white" id="musicStatusText">OFF</span>
+        </div>
+        <button id="musicToggleBtn" onclick="toggleMusic()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg transition-transform active:scale-95">
+            PLAY
+        </button>
+    </div>
+
+    <!-- Audio Element dengan Link Catbox Baru & Loop Otomatis -->
+    <audio id="bgmAudio" src="https://files.catbox.moe/s12wlu.mp3" preload="auto" loop></audio>
+
+    <!-- Main Container -->
+    <main class="max-w-md mx-auto px-4 pt-24 pb-20 space-y-6 relative z-10">
+
+        <!-- Intro Section -->
+        <section class="liquid-glass rounded-3xl p-6 text-center space-y-3">
+            <div class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                ✨ Award-Winning Aesthetic
+            </div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-normal leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-400 to-indigo-300">
+                hi, gw TheGodSoul/AlzzXD/KingOfSoul, atau bsa di sebut Alzz,ini adalah portofolio gw, silahkan jelajahi!
+            </h1>
+        </section>
+
+        <!-- Waifu & Bias Showcase Section -->
+        <section class="grid grid-cols-2 gap-4">
+            <!-- Waifu Card -->
+            <div class="liquid-glass rounded-3xl p-3 text-center space-y-2 cursor-pointer group" onclick="changeWaifuPhoto()" title="Klik untuk ganti foto waifu!">
+                <div class="overflow-hidden rounded-2xl aspect-[3/4] border border-white/10 relative bg-black/40">
+                    <img id="waifuImg" src="https://files.catbox.moe/dpsmab.bin" alt="Waifu" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                    <div class="absolute bottom-2 right-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded-lg text-[9px] text-purple-300 border border-white/10">
+                        🔄 Tap Ganti
+                    </div>
+                </div>
+                <div>
+                    <span class="text-[10px] text-purple-300 font-semibold uppercase tracking-wider block">Kaoruko Waguri</span>
+                    <h3 id="waifuName" class="text-xs sm:text-sm font-bold text-white truncate">Waifu Papan Atas</h3>
+                </div>
+            </div>
+
+            <!-- Bias Card -->
+            <div class="liquid-glass rounded-3xl p-3 text-center space-y-2 cursor-pointer group" onclick="changeBiasPhoto()" title="Klik untuk ganti foto bias!">
+                <div class="overflow-hidden rounded-2xl aspect-[3/4] border border-white/10 relative bg-black/40">
+                    <img id="biasImg" src="https://files.catbox.moe/00w2qo.bin" alt="Bias" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                    <div class="absolute bottom-2 right-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded-lg text-[9px] text-pink-300 border border-white/10">
+                        🔄 Tap Ganti
+                    </div>
+                </div>
+                <div>
+                    <span class="text-[10px] text-pink-300 font-semibold uppercase tracking-wider block">Jang Wonyoung</span>
+                    <h3 id="biasName" class="text-xs sm:text-sm font-bold text-white truncate">Ultimate Bias</h3>
+                </div>
+            </div>
+        </section>
+
+        <!-- Social Media Section -->
+        <section class="space-y-3">
+            <h2 class="text-xs font-bold tracking-widest text-gray-400 uppercase px-2">Kategori Medsos</h2>
+            <div class="space-y-2.5">
+                <!-- YouTube -->
+                <a href="https://www.youtube.com/@Alzz_FootBall" target="_blank" class="liquid-glass rounded-2xl p-3.5 flex items-center justify-between group">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400 font-bold text-xs shrink-0">YT</div>
+                        <div>
+                            <h4 class="font-semibold text-sm text-white group-hover:text-red-400 transition-colors">YouTube</h4>
+                            <p class="text-xs text-gray-400">@Alzz_FootBall</p>
+                        </div>
+                    </div>
+                    <span class="text-gray-400 group-hover:translate-x-1 transition-transform text-sm">→</span>
+                </a>
+
+                <!-- TikTok -->
+                <a href="https://tiktok.com/@alzzyoung" target="_blank" class="liquid-glass rounded-2xl p-3.5 flex items-center justify-between group">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold text-xs shrink-0">TT</div>
+                        <div>
+                            <h4 class="font-semibold text-sm text-white group-hover:text-cyan-400 transition-colors">TikTok</h4>
+                            <p class="text-xs text-gray-400">@alzzyoung</p>
+                        </div>
+                    </div>
+                    <span class="text-gray-400 group-hover:translate-x-1 transition-transform text-sm">→</span>
+                </a>
+
+                <!-- Pinterest -->
+                <a href="https://pin.it/6aNKBcV5I" target="_blank" class="liquid-glass rounded-2xl p-3.5 flex items-center justify-between group">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-pink-500/20 border border-pink-500/30 flex items-center justify-center text-pink-400 font-bold text-xs shrink-0">PIN</div>
+                        <div>
+                            <h4 class="font-semibold text-sm text-white group-hover:text-pink-400 transition-colors">Pinterest</h4>
+                            <p class="text-xs text-gray-400">Visual Inspiration Board</p>
+                        </div>
+                    </div>
+                    <span class="text-gray-400 group-hover:translate-x-1 transition-transform text-sm">→</span>
+                </a>
+
+                <!-- Discord User -->
+                <a href="https://discord.com/users/1329710448496607269" target="_blank" class="liquid-glass rounded-2xl p-3.5 flex items-center justify-between group">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-bold text-xs shrink-0">DC</div>
+                        <div>
+                            <h4 class="font-semibold text-sm text-white group-hover:text-indigo-400 transition-colors">TheGodSoul</h4>
+                            <p class="text-xs text-gray-400">Discord Personal Account</p>
+                        </div>
+                    </div>
+                    <span class="text-gray-400 group-hover:translate-x-1 transition-transform text-sm">→</span>
+                </a>
+
+                <!-- Discord Community -->
+                <a href="https://discord.gg/BvwraQu54V" target="_blank" class="liquid-glass rounded-2xl p-3.5 flex items-center justify-between group">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-xs shrink-0">COM</div>
+                        <div>
+                            <h4 class="font-semibold text-sm text-white group-hover:text-blue-400 transition-colors">Discord Community</h4>
+                            <p class="text-xs text-gray-400">Join Server</p>
+                        </div>
+                    </div>
+                    <span class="text-gray-400 group-hover:translate-x-1 transition-transform text-sm">→</span>
+                </a>
+
+                <!-- Telegram -->
+                <a href="https://t.me/wonyyyyyyyy" target="_blank" class="liquid-glass rounded-2xl p-3.5 flex items-center justify-between group">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/30 flex items-center justify-center text-sky-400 font-bold text-xs shrink-0">TG</div>
+                        <div>
+                            <h4 class="font-semibold text-sm text-white group-hover:text-sky-400 transition-colors">Telegram</h4>
+                            <p class="text-xs text-gray-400">@wonyyyyyyyy</p>
+                        </div>
+                    </div>
+                    <span class="text-gray-400 group-hover:translate-x-1 transition-transform text-sm">→</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Gaming Section -->
+        <section class="space-y-3">
+            <h2 class="text-xs font-bold tracking-widest text-gray-400 uppercase px-2">Kategori Game</h2>
+            <div class="space-y-2.5">
+                <!-- Roblox -->
+                <a href="https://www.roblox.com/users/5064360303/profile" target="_blank" class="liquid-glass rounded-2xl p-3.5 flex items-center justify-between group">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-red-600/20 border border-red-600/30 flex items-center justify-center text-red-500 font-bold text-xs shrink-0">RBX</div>
+                        <div>
+                            <h4 class="font-semibold text-sm text-white group-hover:text-red-500 transition-colors">SINOBIRO</h4>
+                            <p class="text-xs text-gray-400">Roblox Profile</p>
+                        </div>
+                    </div>
+                    <span class="text-gray-400 group-hover:translate-x-1 transition-transform text-sm">→</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center pt-6 text-xs text-gray-400 space-y-1">
+            <p>© 2026 AlzzXD. All Rights Reserved.</p>
+            <p>Jakarta, Indonesia 🇮🇩 • Jan 12</p>
+        </footer>
+
+    </main>
+
+    <!-- Script Utama -->
+    <script>
+        // Data Waifu
+        const waifuList = [
+            { url: "https://files.catbox.moe/dpsmab.bin", name: "Kaoruko Waguri" },
+            { url: "https://files.catbox.moe/erwwe0.bin", name: "Waifu Collection 1" },
+            { url: "https://files.catbox.moe/r2pmts.bin", name: "Waifu Collection 2" },
+            { url: "https://files.catbox.moe/3zqssu.bin", name: "Waifu Collection 3" }
+        ];
+        let waifuIndex = 0;
+        function changeWaifuPhoto() {
+            waifuIndex = (waifuIndex + 1) % waifuList.length;
+            const imgEl = document.getElementById('waifuImg');
+            const nameEl = document.getElementById('waifuName');
+            imgEl.style.opacity = '0';
+            setTimeout(() => {
+                imgEl.src = waifuList[waifuIndex].url;
+                nameEl.textContent = waifuList[waifuIndex].name;
+                imgEl.style.opacity = '1';
+            }, 200);
+        }
+
+        // Data Bias
+        const biasList = [
+            { url: "https://files.catbox.moe/00w2qo.bin", name: "Jang Wonyoung" },
+            { url: "https://files.catbox.moe/75879k.bin", name: "Ultimate Bias V2" }
+        ];
+        let biasIndex = 0;
+        function changeBiasPhoto() {
+            biasIndex = (biasIndex + 1) % biasList.length;
+            const imgEl = document.getElementById('biasImg');
+            const nameEl = document.getElementById('biasName');
+            imgEl.style.opacity = '0';
+            setTimeout(() => {
+                imgEl.src = biasList[biasIndex].url;
+                nameEl.textContent = biasList[biasIndex].name;
+                imgEl.style.opacity = '1';
+            }, 200);
+        }
+
+        // Draggable Floating Music Player Logic
+        const player = document.getElementById('floatingPlayer');
+        let isDragging = false;
+        let startX, startY, initialX, initialY;
+
+        player.addEventListener('touchstart', dragStart, {passive: true});
+        document.addEventListener('touchmove', drag, {passive: true});
+        document.addEventListener('touchend', dragEnd);
+
+        player.addEventListener('mousedown', dragStart);
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('mouseup', dragEnd);
+
+        function dragStart(e) {
+            isDragging = true;
+            const clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
+            startX = clientX;
+            startY = clientY;
+            const rect = player.getBoundingClientRect();
+            initialX = rect.left;
+            initialY = rect.top;
+            player.style.right = 'auto';
+            player.style.bottom = 'auto';
+            player.style.left = initialX + 'px';
+            player.style.top = initialY + 'px';
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            const clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+            const dx = clientX - startX;
+            const dy = clientY - startY;
+            player.style.left = (initialX + dx) + 'px';
+            player.style.top = (initialY + dy) + 'px';
+        }
+
+        function dragEnd() {
+            isDragging = false;
+        }
+
+        // Audio Player Control & Auto Loop
+        const audio = document.getElementById('bgmAudio');
+        let isPlaying = false;
+
+        function toggleMusic() {
+            const statusText = document.getElementById('musicStatusText');
+            const toggleBtn = document.getElementById('musicToggleBtn');
+            const musicIcon = document.getElementById('musicIcon');
+
+            if (!isPlaying) {
+                audio.play().then(() => {
+                    isPlaying = true;
+                    statusText.textContent = "PLAYING";
+                    toggleBtn.textContent = "PAUSE";
+                    toggleBtn.className = "bg-gradient-to-r from-red-600 to-pink-600 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg transition-transform active:scale-95";
+                    musicIcon.style.animationPlayState = 'running';
+                }).catch(err => {
+                    console.log("Audio play error:", err);
+                    alert("Ketuk layar sekali lagi lalu tekan PLAY!");
+                });
+            } else {
+                audio.pause();
+                isPlaying = false;
+                statusText.textContent = "OFF";
+                toggleBtn.textContent = "PLAY";
+                toggleBtn.className = "bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg transition-transform active:scale-95";
+                    musicIcon.style.animationPlayState = 'paused';
+            }
+        }
+
+        // Lenis Smooth Scroll
+        const lenis = new Lenis({
+            duration: 1.2,
+            smoothWheel: true
+        });
+
+        function raf(time) {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+
+        window.addEventListener('scroll', function() {
+            const scrollY = window.scrollY;
+            const parallaxImg = document.getElementById('parallaxImg');
+            if (parallaxImg) {
+                parallaxImg.style.transform = 'translateY(' + (scrollY * 0.35) + 'px) scale(1.1)';
+            }
+        });
+
+        const statuses = [
+            "AlzzXD Coding Mode: Active",
+            "Listening to Wonyoung",
+            "KingOfSoul / TheGodSoul",
+            "Welcome to my Portfolio"
+        ];
+        let statusIndex = 0;
+        const islandText = document.getElementById('islandText');
+
+        setInterval(function() {
+            statusIndex = (statusIndex + 1) % statuses.length;
+            if (islandText) {
+                islandText.style.opacity = '0';
+                setTimeout(function() {
+                    islandText.textContent = statuses[statusIndex];
+                    islandText.style.opacity = '1';
+                }, 250);
+            }
+        }, 4000);
+
+        window.addEventListener('DOMContentLoaded', function() {
+            const now = new Date();
+            const isBirthday = (now.getDate() === 12 && (now.getMonth() + 1) === 1) || window.location.search.includes('bday=true');
+
+            if (isBirthday) {
+                const banner = document.getElementById('bdayBanner');
+                if (banner) banner.classList.remove('hidden');
+
+                const duration = 4 * 1000;
+                const animationEnd = Date.now() + duration;
+                const interval = setInterval(function() {
+                    const timeLeft = animationEnd - Date.now();
+                    if (timeLeft <= 0) {
+                        return clearInterval(interval);
+                    }
+                    const particleCount = 50 * (timeLeft / duration);
+                    confetti({
+                        particleCount: particleCount,
+                        spread: 360,
+                        startVelocity: 30,
+                        origin: { x: Math.random(), y: Math.random() - 0.2 }
+                    });
+                }, 250);
+            }
+        });
+    </script>
+</body>
+</html>
